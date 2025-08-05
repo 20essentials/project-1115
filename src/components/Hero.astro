@@ -1,0 +1,155 @@
+---
+import { baseUrl } from '@/utils/functions';
+const videoSrc = baseUrl('/assets/dragon.mp4');
+---
+
+<section class='am-container'>
+  <video src={videoSrc} autoplay muted class='am-draw' loop></video>
+</section>
+
+<script>
+  import { Pane, ListBladeApi } from 'tweakpane';
+  import { gsap } from 'gsap';
+  import { InertiaPlugin } from 'gsap/InertiaPlugin';
+  import { Draggable } from 'gsap/Draggable';
+  import { type Draggable as Dragabbles } from 'gsap/all';
+  gsap.registerPlugin(Draggable, InertiaPlugin);
+  const classNameVideo = '.am-draw';
+  const boundsClassName = '.am-container';
+  const menuClassName = '.tp-dfwv';
+  const menu = new Pane();
+
+  const MODE = {
+    dragabbleAll: 'Dragabble All',
+    dragabbleX: 'Dragabble X',
+    dragabbleY: 'Dragabble Y',
+    dragabbleSpin: 'Dragabble Spin',
+    dragabbleSpinIn90degrees: 'Dragabble Spin In 90 Degrees',
+    dragabbleNotCanOverlapTheMenu: `Cannot Overlap the Menu`
+  };
+
+  const list = menu.addBlade({
+    view: 'list',
+    label: 'Mode',
+    options: Object.values(MODE).map(mode => ({ text: mode, value: mode })),
+    value: MODE.dragabbleAll
+  }) as ListBladeApi<string>;
+
+  let draggables: Dragabbles[] = [];
+  let originalTitle = document.title;
+
+  function updateTitle(text: string) {
+    document.title = text;
+
+    let timer = setTimeout(() => {
+      document.title = originalTitle;
+      window.clearTimeout(timer);
+    }, 500);
+  }
+
+  function handleChange({ value }: { value: string }) {
+    draggables.forEach(d => d.kill());
+    draggables = [];
+
+    if (value === MODE.dragabbleAll) {
+      draggables = Draggable.create(classNameVideo, {
+        inertia: true,
+        bounds: boundsClassName,
+        onDragStart: () => {
+          updateTitle('We use onDragStart');
+        },
+        onDrag: () => {
+          updateTitle('We use onDrag');
+        },
+        onDragEnd: () => {
+          updateTitle('We end to use onDrag and onDragStart');
+        },
+        onClick: () => {
+          updateTitle('You do a click');
+        },
+        onRelease: () => {
+          updateTitle('You just did a MouseUp/TouchEnd Event');
+        }
+      });
+    } else if (value === MODE.dragabbleX) {
+      draggables = Draggable.create(classNameVideo, {
+        type: 'x',
+        bounds: boundsClassName,
+        inertia: true
+      });
+    } else if (value === MODE.dragabbleY) {
+      draggables = Draggable.create(classNameVideo, {
+        type: 'y',
+        bounds: boundsClassName
+      });
+    } else if (value === MODE.dragabbleSpin) {
+      draggables = Draggable.create(classNameVideo, {
+        type: 'rotation',
+        bounds: boundsClassName,
+        inertia: true
+      });
+    } else if (value === MODE.dragabbleSpinIn90degrees) {
+      draggables = Draggable.create(classNameVideo, {
+        type: 'rotation',
+        bounds: boundsClassName,
+        inertia: true,
+        snap: degree => ~~(degree / 90) * 90
+      });
+    } else if (value === MODE.dragabbleNotCanOverlapTheMenu) {
+      draggables = Draggable.create(classNameVideo, {
+        bounds: boundsClassName,
+        inertia: true,
+        onDrag: function (e) {
+          if (this.hitTest(menuClassName)) {
+            gsap.to(this, {
+              x: 'random(-10, -2)',
+              y: 'random(-10, -2)'
+            });
+          }
+        },
+        onRelease: function (e) {
+          if (this.hitTest(menuClassName)) {
+            gsap.to(this, {
+              x: 'random(-10, -2)',
+              y: 'random(-10, -2)'
+            });
+          }
+        }
+      });
+    }
+  }
+
+  handleChange({ value: MODE.dragabbleAll });
+  list.on('change', handleChange);
+</script>
+
+<style>
+  .am-container {
+    background: #a896c5;
+    background-image: linear-gradient(
+      90deg,
+      #f7fcfd,
+      #e4eff5,
+      #ccddec,
+      #b2cae1,
+      #9cb3d5,
+      #8f95c6,
+      #8c74b5,
+      #8952a5,
+      #852d8f,
+      #730f71,
+      #730f71
+    );
+    height: 100vh;
+
+    .am-draw {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 7vmax;
+      height: 7vmax;
+      mix-blend-mode: multiply;
+    }
+  }
+</style>
